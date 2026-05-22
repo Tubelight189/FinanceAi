@@ -8,13 +8,14 @@ app = FastAPI()
 
 # Load trained model
 model = joblib.load("overspending_model.pkl")
-
+scaler = joblib.load("scaler.pkl")
 
 # Input schema
 class TransactionInput(BaseModel):
     amount: float
-    monthly_spending: float
     avg_user_spending: float
+    monthly_spending: float
+    category_avg_spending: float
     z_score: float
     is_weekend: int
 
@@ -27,16 +28,18 @@ def home():
 # Prediction route
 @app.post("/detect-anomaly")
 def detect_anomaly(data: TransactionInput):
-
     features = np.array([[
-    data.amount,
-    data.monthly_spending,
-    data.avg_user_spending,
-    data.z_score,
-    data.is_weekend
-]])
+        data.amount,
+        data.avg_user_spending,
+        data.monthly_spending,
+        data.category_avg_spending,
+        data.z_score,
+        data.is_weekend
+    ]])
 
-    prediction = model.predict(features)[0]
+    features_scaled = scaler.transform(features)
+
+    prediction = model.predict(features_scaled)[0]
 
     if prediction == -1:
         result = "Overspending Alert"
